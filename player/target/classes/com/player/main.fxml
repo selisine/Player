@@ -16,17 +16,19 @@
    <top>
       <MenuBar BorderPane.alignment="CENTER">
         <menus>
-          <Menu fx:id="fileMnu" mnemonicParsing="false" onMenuValidation="#onFileMnuOpen" text="File">
+          <Menu fx:id="fileMnu" mnemonicParsing="false" onMenuValidation="#onFileMnuOpen" text="Playlist">
             <items>
                   <Menu fx:id="selectPlaylistMnu" mnemonicParsing="false" text="Select Playlist" />
+                  <MenuItem mnemonicParsing="false" onAction="#createPlaylist" text="Create Playlist" />
+                  <MenuItem mnemonicParsing="false" onAction="#importPlaylist" text="Import Playlist" />
                   <MenuItem mnemonicParsing="false" onAction="#deletePlaylist" text="Delete Playlist" />
+                  <MenuItem mnemonicParsing="false" onAction="#savePlaylist" text="Save Playlist" />
             </items>
           </Menu>
-          <Menu mnemonicParsing="false" text="Playlist">
+          <Menu mnemonicParsing="false" text="Song">
             <items>
               <MenuItem mnemonicParsing="false" onAction="#addSong" text="Add Song" />
                   <MenuItem mnemonicParsing="false" onAction="#deleteSong" text="Delete Song" />
-                  <MenuItem mnemonicParsing="false" onAction="#savePlaylist" text="Save Playlist" />
             </items>
           </Menu>
         </menus>
@@ -70,15 +72,19 @@
                </children>
             </VBox>
             <Button mnemonicParsing="false" onAction="#saveSong" text="Save Song" />
-            <HBox>
+            <VBox>
                <children>
-                     <Label fx:id="playlistNameLbl" text="Playlist Name: " />
-                  <TextArea fx:id="playlistNameTxtBox" prefHeight="10.0" prefWidth="200.0" />
+                  <HBox>
+                     <children>
+                           <Label fx:id="playlistNameLbl" text="Playlist Name: " />
+                        <TextArea fx:id="playlistNameTxtBox" prefHeight="10.0" prefWidth="200.0" />
+                     </children>
+                  </HBox>
+                     <Label fx:id="playlistTotalMinsLbl" text="Total Minutes:" />
+                     <Label fx:id="playlistSongCntLbl" text="Song Count:" />
+                     <ListView fx:id="songLV" prefHeight="200.0" prefWidth="200.0" />
                </children>
-            </HBox>
-               <Label fx:id="playlistTotalMinsLbl" text="Total Minutes:" />
-               <Label fx:id="playlistSongCntLbl" text="Song Count:" />
-               <ListView fx:id="songLV" layoutX="200.0" layoutY="135.0" prefHeight="200.0" prefWidth="200.0" />
+            </VBox>
             </children>
          <padding>
             <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />

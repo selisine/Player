@@ -9,7 +9,6 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.ArrayList;
 
-import javafx.scene.layout.BorderPane;
 import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Stage;
@@ -43,7 +42,8 @@ public class Playlist {
             while (true){
                 songs.add(((Song) ois.readObject()));
             }
-        } catch (IOException | ClassNotFoundException e){
+        } catch (Exception e){
+            //No songs in file found
             ois.close();
             fis.close();         
         }

@@ -1,5 +1,6 @@
 package com.player;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -44,6 +45,8 @@ public class Controller {
     @FXML
     Menu selectPlaylistMnu = new Menu();
     @FXML 
+    Menu createPlaylistMnu = new Menu();
+    @FXML 
 	ListView<Song> songLV = new ListView<Song>();
 
     Alert confirmDeleteAlert = new Alert(AlertType.CONFIRMATION, "Are you sure?");
@@ -74,9 +77,7 @@ public class Controller {
         
         try {
             p.loadSongs();
-        } catch (Exception e){
-            e.printStackTrace();
-        }
+        } catch (Exception ignore){}
         
         playlistNameTxtBox.setText(p.getName());
         playlistTotalMinsLbl.setText(p.getTotalTimeStamp());
@@ -149,11 +150,29 @@ public class Controller {
     }
     @FXML 
     public void deletePlaylist() {
+        if (Player.getCurrentPlaylist() == null){
+            noSelectionAlert.show();
+            return;
+        }
         confirmDeleteAlert.showAndWait().ifPresent(response -> {
-            if (response == ButtonType.YES) {
+            if (response.equals(ButtonType.OK)) {
                 Player.deletePlaylist(Player.getCurrentPlaylist());
+                playlistNameTxtBox.clear();
+                playlistSongCntLbl.setText("Song Count: 0");
+                playlistTotalMinsLbl.setText("Total Minutes: 0");
+                songLV.getItems().clear();
             }
         });
+    }
+    @FXML 
+    public void createPlaylist() throws FileNotFoundException, IOException {
+        Player.addPlaylist();
+        loadPlaylist(Player.getPlaylists().size() - 1);
+    }
+    @FXML 
+    public void importPlaylist() throws FileNotFoundException, IOException {
+        Player.addPlaylist(App.getStage());
+        loadPlaylist(Player.getPlaylists().size() - 1);
     }
     public Controller(){
         try {

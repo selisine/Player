@@ -5,6 +5,10 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
 
+import javafx.stage.FileChooser;
+import javafx.stage.FileChooser.ExtensionFilter;
+import javafx.stage.Stage;
+
 public final class Player {
     static ArrayList<Playlist> playlists = new ArrayList<Playlist>();
     static Playlist currentPlaylist;
@@ -26,13 +30,21 @@ public final class Player {
     }
     //Setters
     public static void setCurrentPlaylist(int index){
-        Player.currentPlaylist = playlists.get(index);
+        currentPlaylist = playlists.get(index);
     }
-    public static void addPlaylist(String name) throws IOException {
-        File f = new File(String.format("%s\\%s.bin", playlistsDir, name));
+    public static void addPlaylist() throws IOException {
+        File f = new File(String.format("%s\\%s.bin", playlistsDir, "New Playlist"));
         
         f.createNewFile();
-        playlists.add(new Playlist(name, f.getPath()));
+        playlists.add(new Playlist("New Playlist", f.getPath()));
+    }
+    //Overloaded for existing playlists
+    public static void addPlaylist(Stage stage) throws IOException {
+        FileChooser fc = new FileChooser();
+        fc.getExtensionFilters().add(new ExtensionFilter("Playlist files", "*.bin"));
+        File f = fc.showOpenDialog(stage);
+        //TODO copy bin file to playlists folder?
+        playlists.add(new Playlist(f.getName(), f.getPath()));
     }
     public static void deletePlaylist(Playlist p){
         playlists.remove(p);
