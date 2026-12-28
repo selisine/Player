@@ -12,7 +12,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane fx:id="bPane" stylesheets="@style.css" xmlns="http://javafx.com/javafx/18" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.player.Controller">
+<BorderPane fx:id="bPane" stylesheets="@style.css" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.player.Controller">
    <top>
       <MenuBar BorderPane.alignment="CENTER">
         <menus>
@@ -37,40 +37,31 @@
    <bottom>
       <VBox fx:id="songValsVBox" alignment="CENTER" spacing="20.0" BorderPane.alignment="CENTER">
          <children>
-            <VBox>
+            <HBox>
                <children>
-                  <HBox>
+                  <VBox alignment="CENTER" spacing="21.0" HBox.hgrow="NEVER">
                      <children>
-                        <Label fx:id="songArtistLbl1" text="Song Name: " />
-                        <TextArea fx:id="songNameTxtBox" prefHeight="10.0" prefWidth="200.0" />
+                        <Label alignment="CENTER" contentDisplay="CENTER" text="Song Name" textAlignment="CENTER" />
+                           <Label alignment="CENTER" contentDisplay="CENTER" text="Artist" textAlignment="CENTER" />
+                           <Label alignment="CENTER" contentDisplay="CENTER" text="Donation URL" textAlignment="CENTER" />
+                           <Label alignment="CENTER" contentDisplay="CENTER" text="Duration" textAlignment="CENTER" />
+                        <Label alignment="CENTER" contentDisplay="CENTER" text="Path" textAlignment="CENTER" />
                      </children>
-                  </HBox>
-                  <HBox>
+                     <padding>
+                        <Insets bottom="9.0" />
+                     </padding>
+                  </VBox>
+                  <VBox fx:id="songTxtAreaVBox">
                      <children>
-                           <Label fx:id="songArtistLbl" text="Artist:" />
-                        <TextArea fx:id="songArtistTxtBox" prefHeight="10.0" prefWidth="200.0" />
+                        <TextArea fx:id="songNameTxtArea" prefHeight="10.0" prefWidth="200.0" />
+                        <TextArea fx:id="songArtistTxtArea" prefHeight="10.0" prefWidth="200.0" />
+                        <TextArea fx:id="donationURLTxtArea" prefHeight="10.0" prefWidth="200.0" />
+                        <Label fx:id="songTimeLbl" alignment="CENTER" contentDisplay="CENTER" text="0:00" textAlignment="CENTER" />
+                        <TextArea fx:id="songPathTxtArea" prefHeight="40.0" prefWidth="400.0" />
                      </children>
-                  </HBox>
-                  <HBox>
-                     <children>
-                           <Label fx:id="songDonationURLLbl" text="Donation URL:" />
-                        <TextArea fx:id="songDonationURLTxtBox" prefHeight="10.0" prefWidth="200.0" />
-                     </children>
-                  </HBox>
-                  <HBox>
-                     <children>
-                           <Label fx:id="songMinsLbl" text="Minutes:" />
-                        <TextArea fx:id="songMinsTxtBox" prefHeight="10.0" prefWidth="200.0" />
-                     </children>
-                  </HBox>
-                  <HBox>
-                     <children>
-                        <Label fx:id="songPathLbl" text="Path:" />
-                        <TextArea fx:id="songPathTxtBox" prefHeight="40.0" prefWidth="400.0" />
-                     </children>
-                  </HBox>
+                  </VBox>
                </children>
-            </VBox>
+            </HBox>
             <Button mnemonicParsing="false" onAction="#saveSong" text="Save Song" />
             <VBox>
                <children>

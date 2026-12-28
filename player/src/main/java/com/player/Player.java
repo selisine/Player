@@ -12,7 +12,7 @@ import javafx.stage.Stage;
 public final class Player {
     static ArrayList<Playlist> playlists = new ArrayList<Playlist>();
     static Playlist currentPlaylist;
-    static File playlistsDir = new File("C:\\Users\\aiden\\Docs\\playlists"); //TODO Assume directory exists for now. Create handler later
+    static File playlistsDir = new File("/home/selisine/Documents/Projects/player/playlists"); //TODO Assume directory exists for now. Create handler later
 
     public static void loadPlaylists() throws FileNotFoundException, IOException {
         for (File f : playlistsDir.listFiles()){
@@ -33,7 +33,8 @@ public final class Player {
         currentPlaylist = playlists.get(index);
     }
     public static void addPlaylist() throws IOException {
-        File f = new File(String.format("%s\\%s.bin", playlistsDir, "New Playlist"));
+        //TODO adjust path format based on OS
+        File f = new File(String.format("%s/%s.bin", playlistsDir, "New Playlist"));
         
         f.createNewFile();
         playlists.add(new Playlist("New Playlist", f.getPath()));

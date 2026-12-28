@@ -5,6 +5,8 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Map;
 
+import javax.sound.sampled.UnsupportedAudioFileException;
+
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -25,17 +27,17 @@ import javafx.stage.FileChooser.ExtensionFilter;
 */ 
 public class Controller {
     @FXML
-    VBox songTextAreaVBox;
+    VBox songTxtAreaVBox;
     @FXML
-    TextArea songNameTxtBox;
+    TextArea songNameTxtArea;
     @FXML
-    TextArea songArtistTxtBox;
+    TextArea songArtistTxtArea;
     @FXML
-    TextArea songDonationURLTxtBox;
-    @FXML
-    TextArea songMinsTxtBox;
+    TextArea donationURLTxtArea;
     @FXML 
-    TextArea songPathTxtBox;
+    TextArea songPathTxtArea;
+    @FXML
+    Label songTimeLbl;
     @FXML
     TextArea playlistNameTxtBox;
     @FXML
@@ -91,21 +93,33 @@ public class Controller {
     }
     @FXML
     public void savePlaylist() throws FileNotFoundException, IOException {
-        Player.getCurrentPlaylist().saveSongs();
+        Playlist p = Player.getCurrentPlaylist();
+        
+        p.setName(playlistNameTxtBox.getText());
+        p.saveSongs();
     }
     @FXML
-    public void addSong() throws FileNotFoundException, IOException {
+    public void addSong() throws FileNotFoundException, IOException, UnsupportedAudioFileException {
         if (Player.getCurrentPlaylist() != null){
             FileChooser fc = new FileChooser();
             fc.getExtensionFilters().add(new ExtensionFilter("Audio Files", "*.wav", "*.mp3", "*.ogg"));
             File f = fc.showOpenDialog(App.getStage());
 
-            Player.getCurrentPlaylist().importSong(f);
+            updateSongControls(Player.getCurrentPlaylist().importSong(f));
             updateSongLV();
         } 
         else {
             noPlaylistSelectedAlert.show();
         }
+    }
+    void updateSongControls(Song s){
+        Map<SongMetadata, String> data = s.getMetadata();
+            
+        songNameTxtArea.setText(data.get(SongMetadata.NAME));
+        songArtistTxtArea.setText(data.get(SongMetadata.ARTIST));
+        donationURLTxtArea.setText(data.get(SongMetadata.DONATION_URL));
+        songTimeLbl.setText(data.get(SongMetadata.DURATION));
+        songPathTxtArea.setText(data.get(SongMetadata.PATH));
     }
     @FXML
     public void deleteSong() {
@@ -115,7 +129,7 @@ public class Controller {
             Player.getCurrentPlaylist().getSongs().remove(index);
             updateSongLV();
             
-            for (Node n : songTextAreaVBox.getChildren()){
+            for (Node n : songTxtAreaVBox.getChildren()){
                 ((TextArea) n).clear();
             }
         }
@@ -128,28 +142,30 @@ public class Controller {
         Playlist p = Player.getCurrentPlaylist();
         
         if (!p.getSongs().isEmpty()){
-            Map<SongMetadata, String> s = p.getSong(getSelectedSongIndex()).getMetadata();
-            
-            songNameTxtBox.setText(s.get(SongMetadata.NAME));
-            songArtistTxtBox.setText(s.get(SongMetadata.ARTIST));
-            songDonationURLTxtBox.setText(s.get(SongMetadata.DONATION_URL));
-            songMinsTxtBox.setText(s.get(SongMetadata.DURATION));
-            songPathTxtBox.setText(s.get(SongMetadata.PATH));
+            updateSongControls(p.getSong(getSelectedSongIndex()));
         }
     }
     @FXML 
-    public void saveSong() {
+    public void saveSong() throws UnsupportedAudioFileException, IOException {
         Playlist p = Player.getCurrentPlaylist();
         int index = getSelectedSongIndex();
 
         if (index != -1){
-            Song s = p.getSong(index);
+            String rawDuration = String.valueOf(
+                Song.getRawDuration(
+                    new File(
+                        songPathTxtArea.getText()
+                    )
+                )
+            );
+            Map<SongMetadata, String> s = p.getSong(index).getMetadata();
 
-            s.setName(songNameTxtBox.getText());
-            s.setArtist(songArtistTxtBox.getText());
-            s.setDonationURL(songDonationURLTxtBox.getText());
-            // s.setSeconds(0); TODO Find how to handle timestamps on frontend
-            s.setPath(songPathTxtBox.getText());
+            s.replace(SongMetadata.NAME, songNameTxtArea.getText());
+            s.replace(SongMetadata.ARTIST, songArtistTxtArea.getText());
+            s.replace(SongMetadata.DONATION_URL, donationURLTxtArea.getText());
+            s.replace(SongMetadata.PATH, songPathTxtArea.getText());
+            s.replace(SongMetadata.DURATION, songTimeLbl.getText());
+            s.replace(SongMetadata.RAW_DURATION, rawDuration);
         }
         else {
             noSongSelectedAlert.show();
@@ -158,7 +174,7 @@ public class Controller {
     @FXML 
     public void deletePlaylist() {
         if (Player.getCurrentPlaylist() == null){
-            noSongSelectedAlert.show();
+            noPlaylistSelectedAlert.show();
             return;
         }
         confirmDeleteAlert.showAndWait().ifPresent(response -> {

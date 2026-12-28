@@ -2,69 +2,65 @@ package com.player;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.UnsupportedAudioFileException;
+
 
 public class Song implements Serializable {
-    String name;
-    String artist;
-    String artistURL;
-    File path;
-    int seconds;
+    Map<SongMetadata, String> metadata; 
 
-    public Song(String name, String artist, String artistURL, String path, int seconds) throws FileNotFoundException {
-        this.name = name;
-        this.artist = artist;
-        this.artistURL = artistURL;
-        this.path = new File(path);
-        this.seconds = seconds;
-
-        if (!this.path.isFile()){
-            throw new FileNotFoundException(String.format("%s song file not found.", name));
+    public Song(Map<SongMetadata, String> metadata) throws FileNotFoundException {
+        try {
+            this.metadata = metadata;
+            
+            File f = new File(this.metadata.get(SongMetadata.PATH));
+            
+            if (!f.isFile()){
+                throw new FileNotFoundException("Song file not found: \"" + f + "\"");
+            }   
+        } catch (NullPointerException npe){
+            this.metadata = new HashMap<>();
+            this.metadata.put(SongMetadata.NAME, "");
+            this.metadata.put(SongMetadata.ARTIST, "");
+            this.metadata.put(SongMetadata.DONATION_URL, "");
+            this.metadata.put(SongMetadata.RAW_DURATION, "0");
+            this.metadata.put(SongMetadata.DURATION, "00:00");
+            this.metadata.put(SongMetadata.PATH, "");
         }
+
     }
     //Getters
-    public String getName(){
-        return name;
+    public Map<SongMetadata, String> getMetadata(){
+        return metadata;
     }
-    public String getArtist(){
-        return artist;
+    //Helpers
+    public static long getRawDuration(File f) throws UnsupportedAudioFileException, IOException{
+        /*
+            File duration vars
+            https://stackoverflow.com/questions/3009908/how-do-i-get-a-sound-files-total-time-in-java
+        */
+        AudioInputStream ais = AudioSystem.getAudioInputStream(f);
+        AudioFormat format = ais.getFormat();
+        long frames = ais.getFrameLength();
+        frames /= format.getFrameRate();
+        
+        return frames;
     }
-    public String getArtistURL(){
-        return artistURL;
-    }
-    public String getPath(){
-        return path.getPath();
-    }
-    public int getSeconds(){
-        return seconds;
-    }
-    public String getTimeStamp(){
-        double seconds = this.seconds; 
-        double minutes = Math.floor(seconds / 60);
-        seconds %= 60;
-        String secondsString = String.format((seconds < 10) ? "0%.0f" : "%.0f", seconds);
-        String minutesString = String.format((minutes < 10 && minutes > 0) ? "0%.0f" : "%.0f", minutes);
+    public static String getDuration(File f) throws UnsupportedAudioFileException, IOException{
+        long frames = getRawDuration(f);
 
-        return String.format("%s:%s", minutesString, secondsString);
-    }
-    @Override 
-    public String toString(){
-        return String.format("\"%s\" by %s", name, artist);
-    }
-    //Setters
-    public void setName(String name){
-        this.name = name;
-    }
-    public void setArtist(String artist){
-        this.artist = artist;
-    }
-    public void setDonationURL(String artistURL){
-        this.artistURL = artistURL;
-    }
-    public void setPath(String path){
-        this.path = new File(path);
-    }
-    public void setSeconds(int seconds){
-        this.seconds = seconds;
+        long h = frames / 3600;
+        long m = (frames % 3600) / 60;
+        long s = frames % 60; 
+        String timestamp = String.format("%02d:%02d:%02d", h, m, s);
+
+        return timestamp;
     }
 }

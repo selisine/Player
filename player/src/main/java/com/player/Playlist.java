@@ -8,16 +8,17 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
-import javafx.stage.FileChooser;
-import javafx.stage.FileChooser.ExtensionFilter;
-import javafx.stage.Stage;
+import javax.sound.sampled.UnsupportedAudioFileException;
 
 
 public class Playlist {
+    //TODO playlist metadata enum & map
     String name;
     File path;
-    int totalSeconds;
+    long totalSeconds;
     ArrayList<Song> songs;
 
     Playlist(String name, String path) throws FileNotFoundException, IOException {
@@ -26,7 +27,7 @@ public class Playlist {
         this.songs = new ArrayList<Song>();
 
         if (!this.path.isFile()){
-            throw new FileNotFoundException(String.format("%s playlist file not found.", name));
+            throw new FileNotFoundException("Playlist file not found: \"" + path + "\"");
         }
         if (this.path.length() > 0){
             loadSongs();
@@ -70,7 +71,7 @@ public class Playlist {
 
         // Change all paths for each Song object in the duplicate
         for (Song s : exported.getSongs()){
-            s.setPath(f.getPath());
+            s.getMetadata().replace(SongMetadata.PATH, f.getPath());
         }
 
         // TODO In the directory, create and write Songs to a bin file named {playlistName}
@@ -86,11 +87,12 @@ public class Playlist {
     public File getPath(){
         return path;
     }
-    public int getTotalSeconds(){
+    public long getTotalSeconds(){
         totalSeconds = 0;
 
         for (Song s : songs){
-            totalSeconds += s.getSeconds();
+            long seconds = Long.valueOf(s.getMetadata().get(SongMetadata.RAW_DURATION));
+            totalSeconds += seconds;
         }
 
         return totalSeconds;
@@ -127,11 +129,19 @@ public class Playlist {
     void setPath(String path){
         this.path = new File(path);
     }
-    void importSong(Stage stage) throws FileNotFoundException, IOException {
-        FileChooser fc = new FileChooser();
-        fc.getExtensionFilters().add(new ExtensionFilter("Audio Files", "*.wav", "*.mp3", "*.ogg"));
-        File f = fc.showOpenDialog(stage);
+    Song importSong(File f) throws FileNotFoundException, IOException, UnsupportedAudioFileException {
+        Map<SongMetadata, String> data = new HashMap<SongMetadata,String>();
 
-        songs.add(new Song(f.getName(), "", "", f.getPath(), 0));
+        data.put(SongMetadata.NAME, f.getName());
+        data.put(SongMetadata.ARTIST, "");
+        data.put(SongMetadata.DONATION_URL, "");
+        data.put(SongMetadata.RAW_DURATION, String.valueOf(Song.getRawDuration(f)));
+        data.put(SongMetadata.DURATION, Song.getDuration(f));
+        data.put(SongMetadata.PATH, f.getPath());
+
+        Song s = new Song(data);
+        
+        songs.add(s);
+        return s;
     }
 }
