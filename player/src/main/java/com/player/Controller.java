@@ -1,29 +1,31 @@
 package com.player;
 
-import java.io.EOFException;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.Map;
 
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.Alert.AlertType;
-import javafx.scene.control.ButtonType;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.stage.FileChooser.ExtensionFilter;
 
 /**
 	@author Ellie Pike, selisine@duck.com
 */ 
 public class Controller {
     @FXML
-    VBox songValsVBox;
+    VBox songTextAreaVBox;
     @FXML
     TextArea songNameTxtBox;
     @FXML
@@ -48,10 +50,12 @@ public class Controller {
     Menu createPlaylistMnu = new Menu();
     @FXML 
 	ListView<Song> songLV = new ListView<Song>();
-
+    //Alerts
     Alert confirmDeleteAlert = new Alert(AlertType.CONFIRMATION, "Are you sure?");
-    Alert noSelectionAlert = new Alert(AlertType.ERROR, "Nothing selected!");  
-	
+    Alert noPlaylistSelectedAlert = new Alert(AlertType.ERROR, "No playlist selected!");  
+	Alert noSongSelectedAlert = new Alert(AlertType.ERROR, "No song selected!");
+    Alert fileNotFoundAlert = new Alert(AlertType.ERROR, "File not found!");
+
 	@FXML
 	public void initalize() throws FileNotFoundException, IOException {
         Player.loadPlaylists();
@@ -92,11 +96,15 @@ public class Controller {
     @FXML
     public void addSong() throws FileNotFoundException, IOException {
         if (Player.getCurrentPlaylist() != null){
-            Player.getCurrentPlaylist().importSong(App.getStage());
+            FileChooser fc = new FileChooser();
+            fc.getExtensionFilters().add(new ExtensionFilter("Audio Files", "*.wav", "*.mp3", "*.ogg"));
+            File f = fc.showOpenDialog(App.getStage());
+
+            Player.getCurrentPlaylist().importSong(f);
             updateSongLV();
         } 
         else {
-            noSelectionAlert.show();
+            noPlaylistSelectedAlert.show();
         }
     }
     @FXML
@@ -106,14 +114,13 @@ public class Controller {
         if (index != -1){
             Player.getCurrentPlaylist().getSongs().remove(index);
             updateSongLV();
-            songNameTxtBox.clear();
-            songArtistTxtBox.clear();
-            songDonationURLTxtBox.clear();
-            songMinsTxtBox.clear();
-            songPathTxtBox.clear();
+            
+            for (Node n : songTextAreaVBox.getChildren()){
+                ((TextArea) n).clear();
+            }
         }
         else {
-            noSelectionAlert.show();
+            noSongSelectedAlert.show();
         }
     }
     @FXML
@@ -121,13 +128,13 @@ public class Controller {
         Playlist p = Player.getCurrentPlaylist();
         
         if (!p.getSongs().isEmpty()){
-            Song s = p.getSong(getSelectedSongIndex());
+            Map<SongMetadata, String> s = p.getSong(getSelectedSongIndex()).getMetadata();
             
-            songNameTxtBox.setText(s.getName());
-            songArtistTxtBox.setText(s.getArtist());
-            songDonationURLTxtBox.setText(s.getArtistURL());
-            songMinsTxtBox.setText(s.getTimeStamp());
-            songPathTxtBox.setText(s.getPath());
+            songNameTxtBox.setText(s.get(SongMetadata.NAME));
+            songArtistTxtBox.setText(s.get(SongMetadata.ARTIST));
+            songDonationURLTxtBox.setText(s.get(SongMetadata.DONATION_URL));
+            songMinsTxtBox.setText(s.get(SongMetadata.DURATION));
+            songPathTxtBox.setText(s.get(SongMetadata.PATH));
         }
     }
     @FXML 
@@ -145,13 +152,13 @@ public class Controller {
             s.setPath(songPathTxtBox.getText());
         }
         else {
-            noSelectionAlert.show();
+            noSongSelectedAlert.show();
         }
     }
     @FXML 
     public void deletePlaylist() {
         if (Player.getCurrentPlaylist() == null){
-            noSelectionAlert.show();
+            noSongSelectedAlert.show();
             return;
         }
         confirmDeleteAlert.showAndWait().ifPresent(response -> {
