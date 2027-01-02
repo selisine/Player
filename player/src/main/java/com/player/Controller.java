@@ -2,7 +2,6 @@ package com.player;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.util.ArrayList;
@@ -63,7 +62,18 @@ public class Controller {
     Playlist currentPlaylist;
 
 	@FXML
-	public void initalize() throws FileNotFoundException, IOException {
+	public void initalize() {
+        playlists = new ArrayList<>();
+        //Check for playlists
+        if (getPlaylistDirectory().listFiles() != null){
+            for (File f : getPlaylistDirectory().listFiles()){
+                //Ensure file exists
+                if (f.isFile()){
+                    Playlist p = new Playlist();
+                    playlists.add(p);   
+                }
+            }
+        }
         
     }
     // https://stackoverflow.com/a/193987
@@ -83,27 +93,7 @@ public class Controller {
     }
     //TODO settings page. This will be default location for now
     public static File getPlaylistDirectory() {
-        String userDocs = System.getProperty("user.documents");
-        if(userDocs == null) {
-            throw new IllegalStateException("user.home==null");
-        }
-        File home = new File(userDocs);
-        File playlistDirectory = new File(home, "myappdir");
-        if(!playlistDirectory.exists()) {
-            if(!playlistDirectory.mkdir()) {
-                throw new IllegalStateException(playlistDirectory.toString());
-            }
-        }
-        return playlistDirectory;
-    }
-    void updatePlaylistArray(){
-        for (File f : getPlaylistDirectory().listFiles()){
-            //Ensure file exists
-            if (f.isFile()){
-                Playlist p = new Playlist();
-                playlists.add(p);   
-            }
-        }
+        return new File(getSettingsDirectory().getPath() + "/playlists");
     }
     //Populate playlist options in menu dropdown
     @FXML
