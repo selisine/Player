@@ -1,8 +1,10 @@
 package com.player;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.util.ArrayList;
 
 import javax.sound.sampled.UnsupportedAudioFileException;
@@ -110,7 +112,7 @@ public class Controller {
         selectPlaylistMnu.getItems().clear();
         //Repopulate menu
         playlists.forEach(p -> {
-            MenuItem m = new MenuItem(p.getName());
+            MenuItem m = new MenuItem((String) p.get(Playlist.Meta.NAME));
             m.setOnAction(e -> {
                 updatePlaylistControls(selectPlaylistMnu.getItems().indexOf(m));
             });
@@ -119,28 +121,20 @@ public class Controller {
     }
     void updatePlaylistControls(int index) {
         currentPlaylist = playlists.get(index);
-
-        Playlist p = currentPlaylist;
-        
-        try {
-            p.loadSongs();
-        } catch (Exception ignore){}
-        
-        playlistNameTxtBox.setText(p.getName());
-        playlistTotalMinsLbl.setText(p.getTotalTimeStamp());
-        playlistSongCntLbl.setText(String.valueOf(p.getSongs().size()));
+        playlistNameTxtBox.setText((String) currentPlaylist.get(Playlist.Meta.NAME));
+        playlistTotalMinsLbl.setText((String) currentPlaylist.get(Playlist.Meta.DURATION));
+        playlistSongCntLbl.setText(String.valueOf(currentPlaylist.getSongs().size()));
         updateSongLV();
         songLV.addEventHandler(MouseEvent.MOUSE_CLICKED, e -> onSongSelect());
     }
     @FXML
-    public void savePlaylist() throws FileNotFoundException, IOException {
-        Playlist p = currentPlaylist;
-        
-        p.setName(playlistNameTxtBox.getText());
-        p.saveSongs();
+    public void savePlaylist() throws IOException {       
+        currentPlaylist.replace(Playlist.Meta.NAME, playlistNameTxtBox.getText());
+        currentPlaylist.calculateDuration();
+        currentPlaylist.saveSongs(); 
     }
     @FXML
-    public void addSong() throws FileNotFoundException, IOException, UnsupportedAudioFileException {
+    public void addSong() {
         if (currentPlaylist != null){
             FileChooser fc = new FileChooser();
             fc.getExtensionFilters().add(new ExtensionFilter("Audio Files", "*.wav", "*.mp3", "*.ogg"));
@@ -205,7 +199,9 @@ public class Controller {
         }
         confirmDeleteAlert.showAndWait().ifPresent(response -> {
             if (response.equals(ButtonType.OK)) {
-                Player.deletePlaylist(currentPlaylist);
+                playlists.remove(currentPlaylist);
+                ((File) currentPlaylist.get(Playlist.Meta.PATH)).delete();
+                //TODO clear playlist controls function like clear song controls
                 playlistNameTxtBox.clear();
                 playlistSongCntLbl.setText("Song Count: 0");
                 playlistTotalMinsLbl.setText("Total Minutes: 0");
@@ -214,18 +210,38 @@ public class Controller {
         });
     }
     @FXML 
-    public void createPlaylist() throws FileNotFoundException, IOException {
+    public void createPlaylist() throws IOException {
+        //Handle duplicate file names
         File f = new File(String.format("%s/%s.bin", getPlaylistDirectory(), "New Playlist"));
-
+        int duplicateCounter = 0;
+        while (!f.createNewFile()) { 
+            duplicateCounter++;
+            f = new File(String.format("%s/%s.bin", getPlaylistDirectory(), String.format("New Playlist (%d)", duplicateCounter)));
+        }
+        //Update new playlist metadata
+        currentPlaylist = new Playlist();
+        currentPlaylist.replace(Playlist.Meta.NAME, f.getName());
+        currentPlaylist.replace(Playlist.Meta.PATH, f);
         updatePlaylistControls(playlists.size() - 1);
     }
     @FXML 
-    public void importPlaylist() throws FileNotFoundException, IOException {
+    public void importPlaylist() throws IOException {
+        //Open dialog
         FileChooser fc = new FileChooser();
         fc.getExtensionFilters().add(new ExtensionFilter("Playlist files", "*.bin"));
         File f = fc.showOpenDialog(App.getStage());
-        playlists.add(new Playlist());
-        updatePlaylistControls(Player.getPlaylists().size() - 1);
+        //Update new playlist metadata
+        try {
+            //Read Playlist object
+            FileInputStream fis = new FileInputStream(f.getPath());
+            ObjectInputStream ois = new ObjectInputStream(fis);
+            currentPlaylist = (Playlist) ois.readObject();
+            fis.close();
+            ois.close();
+            
+            playlists.add(currentPlaylist);
+            updatePlaylistControls(playlists.size() - 1);
+        } catch (ClassNotFoundException ignore){}
     }
     public Controller(){
         try {

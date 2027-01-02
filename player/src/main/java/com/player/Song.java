@@ -28,7 +28,7 @@ public class Song implements Serializable {
     }
     final Map<Meta, Object> metadata = new HashMap<>();
     //Constructor
-    public Song() throws FileNotFoundException {
+    public Song() {
         //Default values
         metadata.put(Meta.NAME, "");
         metadata.put(Meta.COVER_IMAGE, null);
@@ -48,12 +48,14 @@ public class Song implements Serializable {
     public void calculateDuration() throws FileNotFoundException {
         File f = (File) metadata.get(Meta.PATH);
         try {
+            //Raw Duration
             // https://stackoverflow.com/questions/3009908/how-do-i-get-a-sound-files-total-time-in-java
             AudioInputStream ais = AudioSystem.getAudioInputStream(f);
             AudioFormat format = ais.getFormat();
             long frames = ais.getFrameLength();
             frames /= format.getFrameRate();
             metadata.replace(Meta.RAW_DURATION, frames);
+            //Duration
             long h = frames / 3600;
             long m = (frames % 3600) / 60;
             long s = frames % 60; 
