@@ -3,7 +3,7 @@ package com.player;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.util.Map;
+import java.util.ArrayList;
 
 import javax.sound.sampled.UnsupportedAudioFileException;
 
@@ -52,34 +52,75 @@ public class Controller {
     Menu createPlaylistMnu = new Menu();
     @FXML 
 	ListView<Song> songLV = new ListView<Song>();
-    //Alerts
     Alert confirmDeleteAlert = new Alert(AlertType.CONFIRMATION, "Are you sure?");
     Alert noPlaylistSelectedAlert = new Alert(AlertType.ERROR, "No playlist selected!");  
 	Alert noSongSelectedAlert = new Alert(AlertType.ERROR, "No song selected!");
-    Alert fileNotFoundAlert = new Alert(AlertType.ERROR, "File not found!");
+    Alert fileNotFoundAlert = new Alert(AlertType.ERROR);
+    String fileNotFoundString;
+    ArrayList<Playlist> playlists;
+    Playlist currentPlaylist;
 
 	@FXML
 	public void initalize() throws FileNotFoundException, IOException {
-        Player.loadPlaylists();
+        
+    }
+    // https://stackoverflow.com/a/193987
+    public static File getSettingsDirectory() {
+        String userDocs = System.getProperty("user.home");
+        if(userDocs == null) {
+            throw new IllegalStateException("user.home==null");
+        }
+        File home = new File(userDocs);
+        File settingsDirectory = new File(home, ".myappdir");
+        if(!settingsDirectory.exists()) {
+            if(!settingsDirectory.mkdir()) {
+                throw new IllegalStateException(settingsDirectory.toString());
+            }
+        }
+        return settingsDirectory;
+    }
+    //TODO settings page. This will be default location for now
+    public static File getPlaylistDirectory() {
+        String userDocs = System.getProperty("user.documents");
+        if(userDocs == null) {
+            throw new IllegalStateException("user.home==null");
+        }
+        File home = new File(userDocs);
+        File playlistDirectory = new File(home, "myappdir");
+        if(!playlistDirectory.exists()) {
+            if(!playlistDirectory.mkdir()) {
+                throw new IllegalStateException(playlistDirectory.toString());
+            }
+        }
+        return playlistDirectory;
+    }
+    void updatePlaylistArray(){
+        for (File f : getPlaylistDirectory().listFiles()){
+            //Ensure file exists
+            if (f.isFile()){
+                Playlist p = new Playlist();
+                playlists.add(p);   
+            }
+        }
     }
     //Populate playlist options in menu dropdown
     @FXML
     public void onFileMnuOpen() {
+        //Clear existing items
         selectPlaylistMnu.getItems().clear();
-        
-        for (Playlist p : Player.getPlaylists()){
+        //Repopulate menu
+        playlists.forEach(p -> {
             MenuItem m = new MenuItem(p.getName());
-            
             m.setOnAction(e -> {
-                loadPlaylist(selectPlaylistMnu.getItems().indexOf(m));
+                updatePlaylistControls(selectPlaylistMnu.getItems().indexOf(m));
             });
             selectPlaylistMnu.getItems().add(m);
-        }
+        });
     }
-    public void loadPlaylist(int index) {
-        Player.setCurrentPlaylist(index);
+    void updatePlaylistControls(int index) {
+        currentPlaylist = playlists.get(index);
 
-        Playlist p = Player.getCurrentPlaylist();
+        Playlist p = currentPlaylist;
         
         try {
             p.loadSongs();
@@ -93,19 +134,19 @@ public class Controller {
     }
     @FXML
     public void savePlaylist() throws FileNotFoundException, IOException {
-        Playlist p = Player.getCurrentPlaylist();
+        Playlist p = currentPlaylist;
         
         p.setName(playlistNameTxtBox.getText());
         p.saveSongs();
     }
     @FXML
     public void addSong() throws FileNotFoundException, IOException, UnsupportedAudioFileException {
-        if (Player.getCurrentPlaylist() != null){
+        if (currentPlaylist != null){
             FileChooser fc = new FileChooser();
             fc.getExtensionFilters().add(new ExtensionFilter("Audio Files", "*.wav", "*.mp3", "*.ogg"));
             File f = fc.showOpenDialog(App.getStage());
 
-            updateSongControls(Player.getCurrentPlaylist().importSong(f));
+            updateSongControls(currentPlaylist.importSong(f));
             updateSongLV();
         } 
         else {
@@ -113,20 +154,18 @@ public class Controller {
         }
     }
     void updateSongControls(Song s){
-        Map<SongMetadata, String> data = s.getMetadata();
-            
-        songNameTxtArea.setText(data.get(SongMetadata.NAME));
-        songArtistTxtArea.setText(data.get(SongMetadata.ARTIST));
-        donationURLTxtArea.setText(data.get(SongMetadata.DONATION_URL));
-        songTimeLbl.setText(data.get(SongMetadata.DURATION));
-        songPathTxtArea.setText(data.get(SongMetadata.PATH));
+        songNameTxtArea.setText((String) s.get(Song.Meta.NAME));
+        songArtistTxtArea.setText((String) s.get(Song.Meta.ARTIST));
+        donationURLTxtArea.setText((String) s.get(Song.Meta.DONATION_URL));
+        songTimeLbl.setText((String) s.get(Song.Meta.DURATION));
+        songPathTxtArea.setText(((File) s.get(Song.Meta.PATH)).getPath());
     }
     @FXML
     public void deleteSong() {
         int index = getSelectedSongIndex();
 
         if (index != -1){
-            Player.getCurrentPlaylist().getSongs().remove(index);
+            currentPlaylist.getSongs().remove(index);
             updateSongLV();
             
             for (Node n : songTxtAreaVBox.getChildren()){
@@ -139,33 +178,20 @@ public class Controller {
     }
     @FXML
     public void onSongSelect() {
-        Playlist p = Player.getCurrentPlaylist();
-        
-        if (!p.getSongs().isEmpty()){
-            updateSongControls(p.getSong(getSelectedSongIndex()));
+        if (!currentPlaylist.getSongs().isEmpty()){
+            updateSongControls(currentPlaylist.getSong(getSelectedSongIndex()));
         }
     }
     @FXML 
     public void saveSong() throws UnsupportedAudioFileException, IOException {
-        Playlist p = Player.getCurrentPlaylist();
         int index = getSelectedSongIndex();
-
         if (index != -1){
-            String rawDuration = String.valueOf(
-                Song.getRawDuration(
-                    new File(
-                        songPathTxtArea.getText()
-                    )
-                )
-            );
-            Map<SongMetadata, String> s = p.getSong(index).getMetadata();
-
-            s.replace(SongMetadata.NAME, songNameTxtArea.getText());
-            s.replace(SongMetadata.ARTIST, songArtistTxtArea.getText());
-            s.replace(SongMetadata.DONATION_URL, donationURLTxtArea.getText());
-            s.replace(SongMetadata.PATH, songPathTxtArea.getText());
-            s.replace(SongMetadata.DURATION, songTimeLbl.getText());
-            s.replace(SongMetadata.RAW_DURATION, rawDuration);
+            Song s = currentPlaylist.getSong(index);
+            s.replace(Song.Meta.NAME, songNameTxtArea.getText());
+            s.replace(Song.Meta.ARTIST, songArtistTxtArea.getText());
+            s.replace(Song.Meta.DONATION_URL, donationURLTxtArea.getText());
+            s.replace(Song.Meta.PATH, new File(songPathTxtArea.getText()));
+            s.calculateDuration();
         }
         else {
             noSongSelectedAlert.show();
@@ -173,13 +199,13 @@ public class Controller {
     }
     @FXML 
     public void deletePlaylist() {
-        if (Player.getCurrentPlaylist() == null){
+        if (currentPlaylist == null){
             noPlaylistSelectedAlert.show();
             return;
         }
         confirmDeleteAlert.showAndWait().ifPresent(response -> {
             if (response.equals(ButtonType.OK)) {
-                Player.deletePlaylist(Player.getCurrentPlaylist());
+                Player.deletePlaylist(currentPlaylist);
                 playlistNameTxtBox.clear();
                 playlistSongCntLbl.setText("Song Count: 0");
                 playlistTotalMinsLbl.setText("Total Minutes: 0");
@@ -189,13 +215,17 @@ public class Controller {
     }
     @FXML 
     public void createPlaylist() throws FileNotFoundException, IOException {
-        Player.addPlaylist();
-        loadPlaylist(Player.getPlaylists().size() - 1);
+        File f = new File(String.format("%s/%s.bin", getPlaylistDirectory(), "New Playlist"));
+
+        updatePlaylistControls(playlists.size() - 1);
     }
     @FXML 
     public void importPlaylist() throws FileNotFoundException, IOException {
-        Player.addPlaylist(App.getStage());
-        loadPlaylist(Player.getPlaylists().size() - 1);
+        FileChooser fc = new FileChooser();
+        fc.getExtensionFilters().add(new ExtensionFilter("Playlist files", "*.bin"));
+        File f = fc.showOpenDialog(App.getStage());
+        playlists.add(new Playlist());
+        updatePlaylistControls(Player.getPlaylists().size() - 1);
     }
     public Controller(){
         try {
@@ -205,7 +235,19 @@ public class Controller {
         }
     }
     public void updateSongLV(){
-        songLV.getItems().setAll(Player.getCurrentPlaylist().getSongs());
+        currentPlaylist.getSongs().forEach(s -> {
+            //Ensure file exists
+            File f = (File) s.get(Song.Meta.PATH);
+            fileNotFoundString = "The following song files could not be found and were not loaded:";
+            if (!f.isFile()){
+                fileNotFoundString += "\n\t" + f;
+            } else {
+                songLV.getItems().add(s);
+            }
+            fileNotFoundAlert.setContentText(fileNotFoundString);
+            fileNotFoundAlert.show();
+        });
+        
     }
     public int getSelectedSongIndex(){
         return songLV.getSelectionModel().getSelectedIndex();

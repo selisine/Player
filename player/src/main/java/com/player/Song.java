@@ -26,7 +26,7 @@ public class Song implements Serializable {
     enum Analytics {
         TIMES_PLAYED //Long
     }
-    final public Map<Meta, Object> metadata = new HashMap<>();
+    final Map<Meta, Object> metadata = new HashMap<>();
     //Constructor
     public Song() throws FileNotFoundException {
         //Default values
@@ -37,11 +37,6 @@ public class Song implements Serializable {
         metadata.put(Meta.RAW_DURATION, 0);
         metadata.put(Meta.DURATION, "");
         metadata.put(Meta.PATH, null);
-        //Ensure file exists
-        File f = (File) get(Meta.PATH);
-        if (!f.isFile()){
-            throw new FileNotFoundException("Song file not found: \"" + f + "\"");
-        }
     }
     //Getters
     //Functions the same as Map.get, but keeps the responsibilty to Song and avoids long method chaining
@@ -52,7 +47,6 @@ public class Song implements Serializable {
     //Calculates and updates the duration metadata
     public void calculateDuration() throws FileNotFoundException {
         File f = (File) metadata.get(Meta.PATH);
-
         try {
             // https://stackoverflow.com/questions/3009908/how-do-i-get-a-sound-files-total-time-in-java
             AudioInputStream ais = AudioSystem.getAudioInputStream(f);
